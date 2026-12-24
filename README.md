@@ -217,3 +217,11 @@ Proprietary — 未经授权不得再分发。
 ## 技术支持
 
 遇到问题请提供 `~/.colorlab_pro/logs/colorlab_pro.log` 日志文件以便排查。
+
+## 光谱数据粘贴与导出
+
+从表格粘贴波长和强度两列，可用 Tab、逗号或连续空格分隔。空强度、NaN 和无穷值所在的行会被跳过，至少需要两行有效数据。第三列不会填补缺失的 Tab 或 CSV 字段。
+
+JSON 导出先写入目标目录的临时文件，关闭成功后再替换。若元数据无法序列化或含非有限数值，请修正后重试，原文件会保留。
+
+开发环境安装项目后，运行 `python -m unittest discover -s tests -p test_spectrum_io_safety.py` 检查混合分隔符、异常值、往返读取和失败恢复。

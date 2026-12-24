@@ -34,7 +34,7 @@ def parse_spectrum_from_text(text: str) -> Spectrum:
             f"Clipboard text exceeds {MAX_TEXT_SIZE} characters"
         )
 
-    lines = text.strip().splitlines()
+    lines = text.strip(" \r\n").lstrip("\ufeff").splitlines()
     if not lines:
         raise ValueError("Empty clipboard data")
 
@@ -46,17 +46,18 @@ def parse_spectrum_from_text(text: str) -> Spectrum:
     wavelengths: list[float] = []
     values: list[float] = []
     for line in lines[start_idx:]:
-        line = line.strip()
+        line = line.strip(" ")
         if not line:
             continue
         # Stop once we have collected enough points to avoid runaway parsing.
         if len(wavelengths) >= MAX_PARSE_POINTS:
             break
-        # Try tab, then comma, then space
-        for sep in ("\t", ",", " "):
-            parts = line.split(sep)
-            if len(parts) >= 2:
-                break
+        # Collapse whitespace only for space-delimited columns. An empty
+        # tab or CSV field must not shift a later column into the intensity.
+        if "\t" in line:
+            parts = line.split("\t")
+        elif "," in line:
+            parts = line.split(",")
         else:
             parts = line.split()
         if len(parts) < 2:
@@ -66,8 +67,7 @@ def parse_spectrum_from_text(text: str) -> Spectrum:
             val = float(parts[1].strip())
         except ValueError:
             continue
-        # Skip rows with non-finite (NaN/Inf) values.
-        if math.isnan(wl) or math.isinf(wl) or math.isnan(val) or math.isinf(val):
+        if not (math.isfinite(wl) and math.isfinite(val)):
             continue
         wavelengths.append(wl)
         values.append(val)
